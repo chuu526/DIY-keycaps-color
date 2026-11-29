@@ -2,9 +2,14 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>鍵帽DIY排版 (大視窗編輯版)</title>
   <style>
+    html, body {
+      touch-action: pan-x pan-y;
+      -webkit-text-size-adjust: 100%;
+    }
+
     body { 
       font-family: sans-serif; 
       display: flex; 
@@ -14,7 +19,6 @@
       background: #FFFAF0; 
       margin: 0; 
       box-sizing: border-box;
-      touch-action: manipulation; 
     }
 
     .main-container {
@@ -232,6 +236,7 @@
     }
     .tip-box ul { margin: 5px 0 0 18px; padding: 0; }
 
+    /* 鎖定整個彈窗禁止瀏覽器手勢放大 */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -242,7 +247,8 @@
       align-items: center;
       padding: 10px;
       box-sizing: border-box;
-      overflow-y: auto;
+      overflow: hidden;
+      touch-action: none;
     }
     .modal-backdrop.open {
       display: flex !important;
@@ -251,17 +257,18 @@
     .modal-card {
       display: block;
       width: 100%;
-      max-width: 580px;
+      max-width: 520px;
       max-height: 94vh;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       background: #FFFAF0;
       border: 2px solid #D4C3B3;
       border-radius: 14px;
-      padding: 16px;
+      padding: 15px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
       box-sizing: border-box;
       margin: auto;
+      touch-action: pan-y;
     }
 
     .modal-header {
@@ -269,7 +276,7 @@
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid #e5d5c3;
-      padding-bottom: 10px;
+      padding-bottom: 8px;
       margin-bottom: 10px;
     }
     .modal-title {
@@ -303,20 +310,19 @@
       border-radius: 8px;
       border: 1px dashed #e0c2a0;
       line-height: 1.45;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
-    /* 整個工作窗即為鍵帽裁切框 */
     .editor-stage-wrap {
       width: 100%;
-      max-width: 500px;
+      max-width: 440px;
       aspect-ratio: 1 / 1;
       margin: 0 auto 12px auto;
       border-radius: 10px;
       overflow: hidden;
-      border: 3px solid #ff9800;
+      border: 2px solid #c9b29b;
       background: #ffffff;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04);
       position: relative;
       touch-action: none;
       flex-shrink: 0;
@@ -453,7 +459,7 @@
       </div>
 
       <div class="editor-hint" id="editorHintText">
-        📱 <strong>單指</strong>拖曳移動位置；<strong>雙指</strong>捏合縮放、轉動旋轉
+        📱 <strong>單指</strong>拖曳移動位置；<strong>雙指</strong>捏合縮放、轉動旋轉（橘框內為實際範圍）
       </div>
 
       <div class="editor-stage-wrap" id="editorStageWrap">
@@ -499,6 +505,11 @@
   <script>
     const MAKE_WEBHOOK_URL = 'https://hook.eu1.make.com/rhhgnq69969hs6td8gu8jmn4nywe77b1';
 
+    // 防止 iOS Safari 雙指把整個網頁放大
+    document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('gesturechange', function(e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('gestureend', function(e) { e.preventDefault(); }, { passive: false });
+
     const DESIGN_WIDTH_MM = 86;
     const DESIGN_HEIGHT_MM = 86;
     
@@ -528,28 +539,40 @@
     let draftSrcUrl = '';
     let draftData = { offsetX: 0, offsetY: 0, scale: 1, angle: 0 };
 
-    // 裁切框放大到整個工作窗大小（100% 滿版）
+    // 保留適度裁切框邊距（工作窗 600，橘色裁切框 468，四週留白 66px 提示可縮放調整）
     const MODAL_SIZE = 600;
-    const KEYCAP_VIEW_SIZE = 600;
+    const KEYCAP_VIEW_SIZE = 468;
 
     const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && window.innerWidth <= 900);
 
     let modalMode = null;
     let pointerLastX = 0;
     let pointerLastY = 0;
+
+    // 雙指縮放旋轉狀態（以雙指中點為基準）
     let pinchStartDist = 0;
     let pinchStartAngle = 0;
     let pinchStartScale = 1;
     let pinchStartDeg = 0;
+    let pinchStartMidX = 0;
+    let pinchStartMidY = 0;
+    let pinchStartCenterX = 0;
+    let pinchStartCenterY = 0;
+
+    // 電腦版四角縮放狀態（以對角頂點為錨點）
+    let scaleAnchorX = 0;
+    let scaleAnchorY = 0;
     let scaleStartDist = 1;
     let scaleStartVal = 1;
+    let scaleStartCenterX = 0;
+    let scaleStartCenterY = 0;
 
     function updateEditorHintText() {
       const hintEl = document.getElementById('editorHintText');
       if (isTouchDevice()) {
-        hintEl.innerHTML = '📱 <strong>單指</strong>拖曳移動位置；<strong>雙指</strong>捏合縮放、轉動旋轉';
+        hintEl.innerHTML = '📱 <strong>單指</strong>拖曳移動；<strong>雙指</strong>捏合縮放、旋轉（橘框內為實際範圍）';
       } else {
-        hintEl.innerHTML = '💻 拖曳圖片移動；拉<strong>四個角</strong>等比例縮放、拉<strong>上方圓點</strong>旋轉';
+        hintEl.innerHTML = '💻 拖曳圖片移動；拉<strong>四個角</strong>縮放、拉<strong>上方圓點</strong>旋轉（橘框內為實際範圍）';
       }
     }
 
@@ -1002,6 +1025,7 @@
         y: centerY + lx * sin + ly * cos
       });
 
+      // 四個角（索引 0:左上, 1:右上, 2:左下, 3:右下；對角索引為 3 - i）
       const corners = [
         toGlobal(-imgW / 2, -imgH / 2),
         toGlobal(imgW / 2, -imgH / 2),
@@ -1036,22 +1060,19 @@
       modalCtx.drawImage(draftImg, -draftImg.width / 2, -draftImg.height / 2);
       modalCtx.restore();
 
-      // 若裁切框小於工作窗才畫外部遮罩
-      if (KEYCAP_VIEW_SIZE < MODAL_SIZE) {
-        modalCtx.fillStyle = 'rgba(30, 22, 16, 0.42)';
-        modalCtx.beginPath();
-        modalCtx.rect(0, 0, MODAL_SIZE, MODAL_SIZE);
-        modalCtx.rect(boxLeft, boxTop, KEYCAP_VIEW_SIZE, KEYCAP_VIEW_SIZE);
-        modalCtx.fill('evenodd');
-      }
+      // 裁切框外部半透明遮罩（保留適度範圍提示）
+      modalCtx.fillStyle = 'rgba(30, 22, 16, 0.42)';
+      modalCtx.beginPath();
+      modalCtx.rect(0, 0, MODAL_SIZE, MODAL_SIZE);
+      modalCtx.rect(boxLeft, boxTop, KEYCAP_VIEW_SIZE, KEYCAP_VIEW_SIZE);
+      modalCtx.fill('evenodd');
 
-      // 裁切框邊線（貼齊整個工作窗）
+      // 鍵帽裁切框
       modalCtx.strokeStyle = '#ff9800';
       modalCtx.lineWidth = 4;
       modalCtx.strokeRect(boxLeft, boxTop, KEYCAP_VIEW_SIZE, KEYCAP_VIEW_SIZE);
 
       if (!isTouchDevice()) {
-        // 將超出邊界的控制點限制在畫布可見範圍內，方便滑鼠點選縮放/旋轉
         const clampPt = (pt) => ({
           x: Math.max(14, Math.min(MODAL_SIZE - 14, pt.x)),
           y: Math.max(14, Math.min(MODAL_SIZE - 14, pt.y))
@@ -1111,7 +1132,9 @@
       const p2 = getModalPoint(touches[1].clientX, touches[1].clientY);
       const dist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
       const angleDeg = (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
-      return { dist, angleDeg };
+      const midX = (p1.x + p2.x) / 2;
+      const midY = (p1.y + p2.y) / 2;
+      return { dist, angleDeg, midX, midY };
     }
 
     function snapAngleIfNear(angleDeg) {
@@ -1125,6 +1148,7 @@
       return angleDeg;
     }
 
+    // 電腦版滑鼠互動（四角縮放鎖定對角頂點為錨點，不讓對面位置跑掉）
     modalEditCanvas.addEventListener('mousedown', (e) => {
       if (!draftImg || editingZoneIndex === -1) return;
       const pt = getModalPoint(e.clientX, e.clientY);
@@ -1145,10 +1169,17 @@
           return;
         }
 
-        for (const c of visCorners) {
+        for (let i = 0; i < visCorners.length; i++) {
+          const c = visCorners[i];
           if (Math.hypot(pt.x - c.x, pt.y - c.y) <= 24) {
             modalMode = 'scale';
-            scaleStartDist = Math.max(15, Math.hypot(pt.x - centerX, pt.y - centerY));
+            // 鎖定對角頂點（3 - i）為固定錨點
+            const oppCorner = corners[3 - i];
+            scaleAnchorX = oppCorner.x;
+            scaleAnchorY = oppCorner.y;
+            scaleStartCenterX = centerX;
+            scaleStartCenterY = centerY;
+            scaleStartDist = Math.max(15, Math.hypot(pt.x - scaleAnchorX, pt.y - scaleAnchorY));
             scaleStartVal = draftData.scale;
             return;
           }
@@ -1163,7 +1194,7 @@
     window.addEventListener('mousemove', (e) => {
       if (!modalMode || !draftImg || editingZoneIndex === -1) return;
       const pt = getModalPoint(e.clientX, e.clientY);
-      const { viewScale, centerX, centerY } = getDraftGeometry();
+      const { viewScale, boxLeft, boxTop, centerX, centerY } = getDraftGeometry();
 
       if (modalMode === 'move') {
         draftData.offsetX += (pt.x - pointerLastX) / viewScale;
@@ -1171,8 +1202,15 @@
         pointerLastX = pt.x;
         pointerLastY = pt.y;
       } else if (modalMode === 'scale') {
-        const curDist = Math.max(15, Math.hypot(pt.x - centerX, pt.y - centerY));
-        draftData.scale = Math.max(0.05, scaleStartVal * (curDist / scaleStartDist));
+        // 以對角頂點為中心等比例縮放，對角位置完全不動
+        const curDist = Math.max(15, Math.hypot(pt.x - scaleAnchorX, pt.y - scaleAnchorY));
+        const ratio = Math.max(0.05 / scaleStartVal, curDist / scaleStartDist);
+        draftData.scale = scaleStartVal * ratio;
+
+        const newCenterX = scaleAnchorX + (scaleStartCenterX - scaleAnchorX) * ratio;
+        const newCenterY = scaleAnchorY + (scaleStartCenterY - scaleAnchorY) * ratio;
+        draftData.offsetX = (newCenterX - (boxLeft + KEYCAP_VIEW_SIZE / 2)) / viewScale;
+        draftData.offsetY = (newCenterY - (boxTop + KEYCAP_VIEW_SIZE / 2)) / viewScale;
       } else if (modalMode === 'rotate') {
         const rad = Math.atan2(pt.y - centerY, pt.x - centerX);
         const rawDeg = (rad * 180) / Math.PI + 90;
@@ -1186,17 +1224,27 @@
       modalMode = null;
     });
 
+    // 手機版手指觸控互動（雙指以兩指中點為中心縮放與旋轉，並同步跟隨雙指位移）
+    function beginPinchGesture(touches) {
+      modalMode = 'pinch';
+      const { dist, angleDeg, midX, midY } = getTouchMetrics(touches);
+      const { centerX, centerY } = getDraftGeometry();
+      pinchStartDist = dist;
+      pinchStartAngle = angleDeg;
+      pinchStartScale = draftData.scale;
+      pinchStartDeg = draftData.angle || 0;
+      pinchStartMidX = midX;
+      pinchStartMidY = midY;
+      pinchStartCenterX = centerX;
+      pinchStartCenterY = centerY;
+    }
+
     modalEditCanvas.addEventListener('touchstart', (e) => {
       if (!draftImg || editingZoneIndex === -1) return;
       if (e.cancelable) e.preventDefault();
 
       if (e.touches.length >= 2) {
-        modalMode = 'pinch';
-        const { dist, angleDeg } = getTouchMetrics(e.touches);
-        pinchStartDist = dist;
-        pinchStartAngle = angleDeg;
-        pinchStartScale = draftData.scale;
-        pinchStartDeg = draftData.angle || 0;
+        beginPinchGesture(e.touches);
         return;
       }
 
@@ -1212,16 +1260,29 @@
 
       if (e.touches.length >= 2) {
         if (modalMode !== 'pinch') {
-          modalMode = 'pinch';
-          const initM = getTouchMetrics(e.touches);
-          pinchStartDist = initM.dist;
-          pinchStartAngle = initM.angleDeg;
-          pinchStartScale = draftData.scale;
-          pinchStartDeg = draftData.angle || 0;
+          beginPinchGesture(e.touches);
         }
-        const { dist, angleDeg } = getTouchMetrics(e.touches);
-        draftData.scale = Math.max(0.05, pinchStartScale * (dist / pinchStartDist));
-        draftData.angle = snapAngleIfNear(pinchStartDeg + (angleDeg - pinchStartAngle));
+        const { dist, angleDeg, midX, midY } = getTouchMetrics(e.touches);
+        const { viewScale, boxLeft, boxTop } = getDraftGeometry();
+
+        const ratio = Math.max(0.05 / pinchStartScale, dist / pinchStartDist);
+        const newAngle = snapAngleIfNear(pinchStartDeg + (angleDeg - pinchStartAngle));
+        const deltaRad = ((newAngle - pinchStartDeg) * Math.PI) / 180;
+
+        // 以起始雙指中點為基準縮放與旋轉，並跟隨目前雙指中點移動
+        const dx = pinchStartCenterX - pinchStartMidX;
+        const dy = pinchStartCenterY - pinchStartMidY;
+        const rotX = dx * Math.cos(deltaRad) - dy * Math.sin(deltaRad);
+        const rotY = dx * Math.sin(deltaRad) + dy * Math.cos(deltaRad);
+
+        const newCenterX = midX + rotX * ratio;
+        const newCenterY = midY + rotY * ratio;
+
+        draftData.scale = pinchStartScale * ratio;
+        draftData.angle = newAngle;
+        draftData.offsetX = (newCenterX - (boxLeft + KEYCAP_VIEW_SIZE / 2)) / viewScale;
+        draftData.offsetY = (newCenterY - (boxTop + KEYCAP_VIEW_SIZE / 2)) / viewScale;
+
         renderModalEditor();
         return;
       }
