@@ -37,7 +37,8 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
-      min-height: 50px;
+      min-height: 54px;
+      gap: 10px;
     }
 
     .header-left-group {
@@ -51,10 +52,60 @@
       height: auto;
     }
 
+    .header-upload-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 9px 20px;
+      background: #F6C84C;
+      color: #4A3510;
+      border: 1px solid #DFB032;
+      border-radius: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(223, 176, 50, 0.32);
+      overflow: hidden;
+      transition: background 0.15s ease;
+      line-height: 1.22;
+      text-align: left;
+    }
+    .header-upload-btn:hover {
+      background: #EAB938;
+    }
+    .header-upload-btn .btn-photo-emoji {
+      font-size: 28px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .header-upload-btn .btn-two-line {
+      display: flex;
+      flex-direction: column;
+    }
+    .header-upload-btn .line-top {
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .header-upload-btn .line-sub {
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .header-upload-btn input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 0;
+    }
+
     .top-right-history {
       display: flex;
       gap: 6px;
       align-items: center;
+      flex-shrink: 0;
     }
 
     .btn-history-icon {
@@ -102,8 +153,6 @@
       fill: #ffffff;
     }
 
-    h2 { margin: 0; font-size: 22px; color: #4a3b32; }
-
     .step-panel {
       display: none;
       width: 100%;
@@ -112,7 +161,7 @@
       border: 2px solid #D4C3B3;
       box-shadow: 0 4px 12px rgba(0,0,0,0.08);
       border-radius: 12px;
-      padding: 20px 15px; 
+      padding: 18px 15px; 
       margin-bottom: 15px;
       box-sizing: border-box;
       flex-direction: column;
@@ -121,45 +170,6 @@
 
     .step-panel.active {
       display: flex;
-    }
-
-    .upload-center-wrap {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      width: 100%;
-      margin-bottom: 16px;
-    }
-
-    .upload-native-btn {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 17px 39px;
-      background: #F6C84C;
-      color: #4A3510;
-      border: 1px solid #DFB032;
-      border-radius: 10px;
-      font-size: 22px;
-      font-weight: bold;
-      cursor: pointer;
-      box-shadow: 0 3px 8px rgba(223, 176, 50, 0.32);
-      overflow: hidden;
-      transition: background 0.15s ease;
-    }
-    .upload-native-btn:hover {
-      background: #EAB938;
-    }
-    .upload-native-btn input[type="file"] {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      cursor: pointer;
-      font-size: 0;
     }
 
     .canvas-wrapper { 
@@ -236,7 +246,6 @@
     }
     .tip-box ul { margin: 5px 0 0 18px; padding: 0; }
 
-    /* 鎖定整個彈窗禁止瀏覽器手勢放大 */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -399,7 +408,14 @@
     <div class="header-area">
       <div class="header-left-group">
         <img src="The創 LOGO.png" alt="The創 LOGO" class="top-left-logo" onerror="this.style.display='none'">
-        <h2>鍵帽DIY排版</h2>
+        <label class="header-upload-btn" for="globalFileInput">
+          <span class="btn-photo-emoji">🖼️</span>
+          <span class="btn-two-line">
+            <span class="line-top">鍵帽DIY</span>
+            <span class="line-sub">上傳圖片</span>
+          </span>
+          <input type="file" id="globalFileInput" accept="image/*" multiple>
+        </label>
       </div>
       <div class="top-right-history">
         <button type="button" class="btn-history-icon" id="undoBtn" onclick="undoAction()" title="返回上一步">↶</button>
@@ -414,13 +430,6 @@
 
     <!-- 畫面 1 -->
     <div class="step-panel active" id="panelStep1">
-      <div class="upload-center-wrap">
-        <label class="upload-native-btn" for="globalFileInput">
-          <span>📷 上傳圖片</span>
-          <input type="file" id="globalFileInput" accept="image/*" multiple>
-        </label>
-      </div>
-
       <div class="canvas-wrapper" id="canvasWrapper">
         <canvas id="diyCanvas"></canvas>
       </div>
@@ -459,7 +468,7 @@
       </div>
 
       <div class="editor-hint" id="editorHintText">
-        📱 <strong>單指</strong>拖曳移動位置；<strong>雙指</strong>捏合縮放、轉動旋轉（橘框內為實際範圍）
+        📱 <strong>單指</strong>拖曳移動；<strong>雙指</strong>捏合縮放、轉動旋轉（橘框內為實際範圍）
       </div>
 
       <div class="editor-stage-wrap" id="editorStageWrap">
@@ -505,7 +514,6 @@
   <script>
     const MAKE_WEBHOOK_URL = 'https://hook.eu1.make.com/rhhgnq69969hs6td8gu8jmn4nywe77b1';
 
-    // 防止 iOS Safari 雙指把整個網頁放大
     document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
     document.addEventListener('gesturechange', function(e) { e.preventDefault(); }, { passive: false });
     document.addEventListener('gestureend', function(e) { e.preventDefault(); }, { passive: false });
@@ -539,7 +547,6 @@
     let draftSrcUrl = '';
     let draftData = { offsetX: 0, offsetY: 0, scale: 1, angle: 0 };
 
-    // 保留適度裁切框邊距（工作窗 600，橘色裁切框 468，四週留白 66px 提示可縮放調整）
     const MODAL_SIZE = 600;
     const KEYCAP_VIEW_SIZE = 468;
 
@@ -549,7 +556,6 @@
     let pointerLastX = 0;
     let pointerLastY = 0;
 
-    // 雙指縮放旋轉狀態（以雙指中點為基準）
     let pinchStartDist = 0;
     let pinchStartAngle = 0;
     let pinchStartScale = 1;
@@ -559,7 +565,6 @@
     let pinchStartCenterX = 0;
     let pinchStartCenterY = 0;
 
-    // 電腦版四角縮放狀態（以對角頂點為錨點）
     let scaleAnchorX = 0;
     let scaleAnchorY = 0;
     let scaleStartDist = 1;
@@ -570,7 +575,7 @@
     function updateEditorHintText() {
       const hintEl = document.getElementById('editorHintText');
       if (isTouchDevice()) {
-        hintEl.innerHTML = '📱 <strong>單指</strong>拖曳移動；<strong>雙指</strong>捏合縮放、旋轉（橘框內為實際範圍）';
+        hintEl.innerHTML = '📱 <strong>單指</strong>拖曳移動；<strong>雙指</strong>捏合縮放、轉動旋轉（橘框內為實際範圍）';
       } else {
         hintEl.innerHTML = '💻 拖曳圖片移動；拉<strong>四個角</strong>縮放、拉<strong>上方圓點</strong>旋轉（橘框內為實際範圍）';
       }
@@ -599,7 +604,7 @@
     function openConfirmUploadModal() {
       const uploadedCount = baseZones.filter(z => z.img !== null).length;
       if (uploadedCount === 0) {
-        alert('請先按下「上傳圖片」放入照片喔！');
+        alert('請先按下左上角「鍵帽DIY 上傳圖片」放入照片喔！');
         return;
       }
       generateDirectPreview(function(dataUrl) {
@@ -1025,7 +1030,6 @@
         y: centerY + lx * sin + ly * cos
       });
 
-      // 四個角（索引 0:左上, 1:右上, 2:左下, 3:右下；對角索引為 3 - i）
       const corners = [
         toGlobal(-imgW / 2, -imgH / 2),
         toGlobal(imgW / 2, -imgH / 2),
@@ -1060,14 +1064,12 @@
       modalCtx.drawImage(draftImg, -draftImg.width / 2, -draftImg.height / 2);
       modalCtx.restore();
 
-      // 裁切框外部半透明遮罩（保留適度範圍提示）
       modalCtx.fillStyle = 'rgba(30, 22, 16, 0.42)';
       modalCtx.beginPath();
       modalCtx.rect(0, 0, MODAL_SIZE, MODAL_SIZE);
       modalCtx.rect(boxLeft, boxTop, KEYCAP_VIEW_SIZE, KEYCAP_VIEW_SIZE);
       modalCtx.fill('evenodd');
 
-      // 鍵帽裁切框
       modalCtx.strokeStyle = '#ff9800';
       modalCtx.lineWidth = 4;
       modalCtx.strokeRect(boxLeft, boxTop, KEYCAP_VIEW_SIZE, KEYCAP_VIEW_SIZE);
@@ -1148,7 +1150,6 @@
       return angleDeg;
     }
 
-    // 電腦版滑鼠互動（四角縮放鎖定對角頂點為錨點，不讓對面位置跑掉）
     modalEditCanvas.addEventListener('mousedown', (e) => {
       if (!draftImg || editingZoneIndex === -1) return;
       const pt = getModalPoint(e.clientX, e.clientY);
@@ -1173,7 +1174,6 @@
           const c = visCorners[i];
           if (Math.hypot(pt.x - c.x, pt.y - c.y) <= 24) {
             modalMode = 'scale';
-            // 鎖定對角頂點（3 - i）為固定錨點
             const oppCorner = corners[3 - i];
             scaleAnchorX = oppCorner.x;
             scaleAnchorY = oppCorner.y;
@@ -1202,7 +1202,6 @@
         pointerLastX = pt.x;
         pointerLastY = pt.y;
       } else if (modalMode === 'scale') {
-        // 以對角頂點為中心等比例縮放，對角位置完全不動
         const curDist = Math.max(15, Math.hypot(pt.x - scaleAnchorX, pt.y - scaleAnchorY));
         const ratio = Math.max(0.05 / scaleStartVal, curDist / scaleStartDist);
         draftData.scale = scaleStartVal * ratio;
@@ -1224,7 +1223,6 @@
       modalMode = null;
     });
 
-    // 手機版手指觸控互動（雙指以兩指中點為中心縮放與旋轉，並同步跟隨雙指位移）
     function beginPinchGesture(touches) {
       modalMode = 'pinch';
       const { dist, angleDeg, midX, midY } = getTouchMetrics(touches);
@@ -1269,7 +1267,6 @@
         const newAngle = snapAngleIfNear(pinchStartDeg + (angleDeg - pinchStartAngle));
         const deltaRad = ((newAngle - pinchStartDeg) * Math.PI) / 180;
 
-        // 以起始雙指中點為基準縮放與旋轉，並跟隨目前雙指中點移動
         const dx = pinchStartCenterX - pinchStartMidX;
         const dy = pinchStartCenterY - pinchStartMidY;
         const rotX = dx * Math.cos(deltaRad) - dy * Math.sin(deltaRad);
