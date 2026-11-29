@@ -240,7 +240,7 @@
       z-index: 99999;
       justify-content: center;
       align-items: center;
-      padding: 12px;
+      padding: 10px;
       box-sizing: border-box;
       overflow-y: auto;
     }
@@ -248,12 +248,11 @@
       display: flex !important;
     }
 
-    /* 改用 display: block，避免 iOS Safari Flexbox 把正方形畫布上下擠壓變形 */
     .modal-card {
       display: block;
       width: 100%;
-      max-width: 520px;
-      max-height: 92vh;
+      max-width: 680px;
+      max-height: 94vh;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       background: #FFFAF0;
@@ -271,7 +270,7 @@
       align-items: center;
       border-bottom: 1px solid #e5d5c3;
       padding-bottom: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .modal-title {
       font-size: 18px;
@@ -307,10 +306,10 @@
       margin-bottom: 12px;
     }
 
-    /* 強制正方形且不被擠壓 */
+    /* 放大 50% 的正方形編輯區 */
     .editor-stage-wrap {
       width: 100%;
-      max-width: 400px;
+      max-width: 600px;
       aspect-ratio: 1 / 1;
       margin: 0 auto 12px auto;
       border-radius: 10px;
@@ -454,7 +453,7 @@
       </div>
 
       <div class="editor-hint" id="editorHintText">
-        📱 <strong>手機版</strong>：單指拖曳移動；<strong>雙指</strong>捏合縮放、轉動旋轉。
+        📱 <strong>單指</strong>拖曳移動位置；<strong>雙指</strong>捏合縮放、轉動旋轉
       </div>
 
       <div class="editor-stage-wrap" id="editorStageWrap">
@@ -529,10 +528,10 @@
     let draftSrcUrl = '';
     let draftData = { offsetX: 0, offsetY: 0, scale: 1, angle: 0 };
 
-    const MODAL_SIZE = 600;
-    const KEYCAP_VIEW_SIZE = 340;
+    // 裁切框放大 50%（340 * 1.5 = 510），畫布邏輯尺寸同步放大為 780
+    const MODAL_SIZE = 780;
+    const KEYCAP_VIEW_SIZE = 510;
 
-    // 偵測是否為觸控手機/平板裝置
     const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && window.innerWidth <= 900);
 
     let modalMode = null;
@@ -1010,7 +1009,7 @@
         toGlobal(imgW / 2, imgH / 2)
       ];
 
-      const rotDist = 34;
+      const rotDist = 36;
       const rotHandle = toGlobal(0, -imgH / 2 - rotDist);
       const topMid = toGlobal(0, -imgH / 2);
 
@@ -1025,11 +1024,9 @@
       modalCtx.save();
       modalCtx.clearRect(0, 0, MODAL_SIZE, MODAL_SIZE);
 
-      // 背景底色
       modalCtx.fillStyle = z.bgColor || '#FFFFFF';
       modalCtx.fillRect(0, 0, MODAL_SIZE, MODAL_SIZE);
 
-      // 繪製原圖
       modalCtx.save();
       modalCtx.imageSmoothingEnabled = true;
       modalCtx.imageSmoothingQuality = 'high';
@@ -1039,19 +1036,16 @@
       modalCtx.drawImage(draftImg, -draftImg.width / 2, -draftImg.height / 2);
       modalCtx.restore();
 
-      // 鍵帽格外部半透明遮罩
       modalCtx.fillStyle = 'rgba(30, 22, 16, 0.42)';
       modalCtx.beginPath();
       modalCtx.rect(0, 0, MODAL_SIZE, MODAL_SIZE);
       modalCtx.rect(boxLeft, boxTop, KEYCAP_VIEW_SIZE, KEYCAP_VIEW_SIZE);
       modalCtx.fill('evenodd');
 
-      // 鍵帽格裁切框（正正方形）
       modalCtx.strokeStyle = '#ff9800';
-      modalCtx.lineWidth = 4;
+      modalCtx.lineWidth = 4.5;
       modalCtx.strokeRect(boxLeft, boxTop, KEYCAP_VIEW_SIZE, KEYCAP_VIEW_SIZE);
 
-      // 僅在電腦版（非觸控手機）顯示藍色四角編輯框與旋轉圓點
       if (!isTouchDevice()) {
         modalCtx.save();
         modalCtx.translate(centerX, centerY);
@@ -1070,7 +1064,7 @@
         modalCtx.stroke();
 
         modalCtx.beginPath();
-        modalCtx.arc(rotHandle.x, rotHandle.y, 11, 0, Math.PI * 2);
+        modalCtx.arc(rotHandle.x, rotHandle.y, 12, 0, Math.PI * 2);
         modalCtx.fillStyle = '#1890ff';
         modalCtx.fill();
         modalCtx.lineWidth = 2.5;
@@ -1079,7 +1073,7 @@
 
         corners.forEach(pt => {
           modalCtx.beginPath();
-          modalCtx.rect(pt.x - 10, pt.y - 10, 20, 20);
+          modalCtx.rect(pt.x - 11, pt.y - 11, 22, 22);
           modalCtx.fillStyle = '#ffffff';
           modalCtx.fill();
           modalCtx.lineWidth = 3;
@@ -1118,14 +1112,13 @@
       return angleDeg;
     }
 
-    // 電腦版滑鼠互動
     modalEditCanvas.addEventListener('mousedown', (e) => {
       if (!draftImg || editingZoneIndex === -1) return;
       const pt = getModalPoint(e.clientX, e.clientY);
       const { centerX, centerY, corners, rotHandle } = getDraftGeometry();
 
       if (!isTouchDevice()) {
-        if (Math.hypot(pt.x - rotHandle.x, pt.y - rotHandle.y) <= 22) {
+        if (Math.hypot(pt.x - rotHandle.x, pt.y - rotHandle.y) <= 24) {
           modalMode = 'rotate';
           pointerLastX = pt.x;
           pointerLastY = pt.y;
@@ -1133,7 +1126,7 @@
         }
 
         for (const c of corners) {
-          if (Math.hypot(pt.x - c.x, pt.y - c.y) <= 22) {
+          if (Math.hypot(pt.x - c.x, pt.y - c.y) <= 24) {
             modalMode = 'scale';
             scaleStartDist = Math.max(15, Math.hypot(pt.x - centerX, pt.y - centerY));
             scaleStartVal = draftData.scale;
@@ -1173,7 +1166,6 @@
       modalMode = null;
     });
 
-    // 手機版手指觸控互動（單指移動、雙指縮放與旋轉）
     modalEditCanvas.addEventListener('touchstart', (e) => {
       if (!draftImg || editingZoneIndex === -1) return;
       if (e.cancelable) e.preventDefault();
