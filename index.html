@@ -32,8 +32,8 @@
     .header-area {
       width: 100%;
       max-width: 820px;
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      display: flex;
+      justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
       min-height: 56px;
@@ -43,61 +43,53 @@
     .header-left-group {
       display: flex;
       align-items: center;
-      justify-content: flex-start;
+      gap: 8px;
       min-width: 0;
     }
 
     .top-left-logo {
-      width: 72px;
+      width: 68px;
       height: auto;
       flex-shrink: 0;
     }
 
-    .header-upload-btn {
+    .brand-diy-badge {
+      font-size: 18px;
+      font-weight: 800;
+      color: #5c4033;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .top-upload-bar {
+      width: 100%;
+      margin-bottom: 12px;
+    }
+
+    .btn-upload-wide {
       position: relative;
-      display: inline-flex;
+      display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 7px 18px;
+      width: 100%;
+      padding: 14px 20px;
       background: #FCE38A;
       color: #5C4312;
       border: 1px solid #E5C454;
-      border-radius: 9px;
+      border-radius: 6px;
+      font-size: 16px;
       font-weight: bold;
       cursor: pointer;
-      box-shadow: 0 3px 8px rgba(229, 196, 84, 0.28);
+      box-shadow: 0 2px 6px rgba(229, 196, 84, 0.25);
       overflow: hidden;
       transition: background 0.15s ease;
-      line-height: 1.25;
-      text-align: center;
-      transform: scale(0.8);
-      transform-origin: center center;
-      flex-shrink: 0;
+      box-sizing: border-box;
     }
-    .header-upload-btn:hover {
+    .btn-upload-wide:hover {
       background: #F7D86E;
     }
-    .header-upload-btn .btn-photo-emoji {
-      font-size: 24px;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-    .header-upload-btn .btn-two-line {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      white-space: nowrap;
-    }
-    .header-upload-btn .line-top,
-    .header-upload-btn .line-sub {
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-align: center;
-      white-space: nowrap;
-    }
-    .header-upload-btn input[type="file"] {
+    .btn-upload-wide input[type="file"] {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -301,21 +293,6 @@
       color: #4a3b32;
       margin: 0;
     }
-    .modal-close-btn {
-      background: #f2dec0;
-      border: 1px solid #d4c3b3;
-      color: #5c4033;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      font-size: 18px;
-      font-weight: bold;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
 
     .editor-hint {
       font-size: 13px;
@@ -406,11 +383,8 @@
 
     @media (max-width: 850px) {
       .canvas-wrapper { width: 100%; height: auto; aspect-ratio: 1 / 1; }
-      .top-left-logo { width: 58px; }
-      .header-upload-btn { padding: 7px 15px; gap: 7px; transform: scale(0.8); }
-      .header-upload-btn .btn-photo-emoji { font-size: 22px; }
-      .header-upload-btn .line-top,
-      .header-upload-btn .line-sub { font-size: 15px; letter-spacing: 0.14em; }
+      .top-left-logo { width: 56px; }
+      .brand-diy-badge { font-size: 16px; }
       .btn-history-icon, .btn-trash-icon { width: 32px; height: 32px; }
       .top-right-history { gap: 4px; }
     }
@@ -422,16 +396,8 @@
     <div class="header-area">
       <div class="header-left-group">
         <img src="The創 LOGO.png" alt="The創 LOGO" class="top-left-logo" onerror="this.style.visibility='hidden'">
+        <span class="brand-diy-badge">鍵帽DIY</span>
       </div>
-
-      <label class="header-upload-btn" for="globalFileInput">
-        <span class="btn-photo-emoji">🖼️</span>
-        <span class="btn-two-line">
-          <span class="line-top">鍵帽DIY</span>
-          <span class="line-sub">上傳圖片</span>
-        </span>
-        <input type="file" id="globalFileInput" accept="image/*" multiple>
-      </label>
 
       <div class="top-right-history">
         <button type="button" class="btn-history-icon" id="undoBtn" onclick="undoAction()" title="返回上一步">↶</button>
@@ -446,6 +412,13 @@
 
     <!-- 畫面 1 -->
     <div class="step-panel active" id="panelStep1">
+      <div class="top-upload-bar">
+        <label class="btn-upload-wide" for="globalFileInput">
+          <span>🖼️ 上傳圖片</span>
+          <input type="file" id="globalFileInput" accept="image/*" multiple>
+        </label>
+      </div>
+
       <div class="canvas-wrapper" id="canvasWrapper">
         <canvas id="diyCanvas"></canvas>
       </div>
@@ -480,7 +453,6 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title" id="editModalTitle">調整照片位置與大小</h3>
-        <button type="button" class="modal-close-btn" onclick="closeEditModal()" title="取消">✕</button>
       </div>
 
       <div class="editor-hint" id="editorHintText">
@@ -509,7 +481,6 @@
     <div class="modal-card" style="max-width: 440px;">
       <div class="modal-header">
         <h3 class="modal-title">確認上傳排版</h3>
-        <button type="button" class="modal-close-btn" onclick="closeConfirmUploadModal()" title="關閉">✕</button>
       </div>
 
       <div class="modal-info-text">
@@ -572,7 +543,6 @@
     let pointerLastX = 0;
     let pointerLastY = 0;
 
-    // 雙指縮放旋轉基準狀態
     let pinchStartDist = 1;
     let pinchStartScale = 1;
     let pinchPrevAngle = 0;
@@ -618,7 +588,7 @@
     function openConfirmUploadModal() {
       const uploadedCount = baseZones.filter(z => z.img !== null).length;
       if (uploadedCount === 0) {
-        alert('請先按下上方「鍵帽DIY 上傳圖片」放入照片喔！');
+        alert('請先按下上方「上傳圖片」放入照片喔！');
         return;
       }
       generateDirectPreview(function(dataUrl) {
