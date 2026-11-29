@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>鍵帽DIY排版 (格子加大版)</title>
+  <title>鍵帽DIY排版 (大視窗編輯版)</title>
   <style>
     body { 
       font-family: sans-serif; 
@@ -70,6 +70,7 @@
       padding: 0;
     }
     .btn-history-icon:hover { background: #f2dec0; }
+    .btn-history-icon:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-trash-icon {
       background: #ff6347 !important;
@@ -118,20 +119,43 @@
       display: flex;
     }
 
-    .step-sub-desc {
-      font-size: 15px;
-      font-weight: bold;
-      color: #8B4513;
-      text-align: center;
-      line-height: 1.6;
-      margin-bottom: 15px;
-      background: #fff8ee;
-      border: 2px dashed #e0c2a0;
-      padding: 12px 15px;
-      border-radius: 8px;
+    .upload-center-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
       width: 100%;
-      box-sizing: border-box;
-      white-space: normal;
+      margin-bottom: 16px;
+    }
+
+    .upload-native-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 17px 39px;
+      background: #F6C84C;
+      color: #4A3510;
+      border: 1px solid #DFB032;
+      border-radius: 10px;
+      font-size: 22px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(223, 176, 50, 0.32);
+      overflow: hidden;
+      transition: background 0.15s ease;
+    }
+    .upload-native-btn:hover {
+      background: #EAB938;
+    }
+    .upload-native-btn input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 0;
     }
 
     .canvas-wrapper { 
@@ -147,7 +171,7 @@
       border-radius: 8px; 
     }
 
-    canvas { 
+    #diyCanvas { 
       display: block;
       cursor: pointer; 
       width: 100% !important;
@@ -169,14 +193,16 @@
       font-size: 16px; 
       font-weight: bold; 
       flex: 1; 
-      min-width: 180px; 
+      min-width: 160px; 
       text-align: center; 
       border: 1px solid #D4C3B3;
       text-decoration: none;
       display: inline-flex;
       justify-content: center;
       align-items: center;
+      gap: 6px;
       box-sizing: border-box;
+      transition: background 0.15s ease;
     }
     
     .btn-form { 
@@ -206,35 +232,150 @@
     }
     .tip-box ul { margin: 5px 0 0 18px; padding: 0; }
 
-    .direct-preview-container {
-      width: 100%;
-      max-width: 420px;
-      height: 420px;
-      border: 2px solid #D4C3B3;
-      border-radius: 8px;
-      margin-bottom: 15px;
-      background-image: linear-gradient(45deg, #e5e5e5 25%, transparent 25%), 
-                        linear-gradient(-45deg, #e5e5e5 25%, transparent 25%), 
-                        linear-gradient(45deg, transparent 75%, #e5e5e5 75%), 
-                        linear-gradient(-45deg, transparent 75%, #e5e5e5 75%);
-      background-size: 20px 20px;
-      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-      display: flex;
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 32, 24, 0.7);
+      z-index: 99999;
       justify-content: center;
       align-items: center;
-      overflow: hidden;
-      background-color: #ffffff;
+      padding: 14px;
+      box-sizing: border-box;
     }
-    .direct-preview-container img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
+    .modal-backdrop.open {
+      display: flex !important;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 94vh;
+      overflow-y: auto;
+      background: #FFFAF0;
+      border: 2px solid #D4C3B3;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e5d5c3;
+      padding-bottom: 10px;
+    }
+    .modal-title {
+      font-size: 19px;
+      font-weight: bold;
+      color: #4a3b32;
+      margin: 0;
+    }
+    .modal-close-btn {
+      background: #f2dec0;
+      border: 1px solid #d4c3b3;
+      color: #5c4033;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .editor-stage-wrap {
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #c9b29b;
+      background: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04);
+      position: relative;
+      touch-action: none;
+    }
+
+    #modalEditCanvas {
+      width: 100%;
+      height: 100%;
       display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .editor-hint {
+      font-size: 13px;
+      color: #7c624e;
+      text-align: center;
+      background: #fff8ee;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px dashed #e0c2a0;
+      line-height: 1.5;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-mini {
+      flex: 1;
+      min-width: 90px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: bold;
+      border-radius: 6px;
+      border: 1px solid #d4c3b3;
+      background: #f9ebd6;
+      color: #5c4033;
+      cursor: pointer;
+    }
+    .btn-mini:hover { background: #f0dec2; }
+
+    .confirm-preview-box {
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border: 2px solid #d4c3b3;
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .confirm-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .modal-info-text {
+      font-size: 14px;
+      font-weight: bold;
+      color: #8B4513;
+      text-align: center;
+      line-height: 1.5;
+      background: #fff8ee;
+      border: 1px dashed #e0c2a0;
+      padding: 10px 14px;
+      border-radius: 8px;
     }
 
     @media (max-width: 850px) {
       .canvas-wrapper { width: 100%; height: auto; aspect-ratio: 1 / 1; }
-      .direct-preview-container { width: 100%; height: auto; aspect-ratio: 1 / 1; }
     }
   </style>
 </head>
@@ -247,9 +388,9 @@
         <h2>鍵帽DIY排版</h2>
       </div>
       <div class="top-right-history">
-        <button class="btn-history-icon" onclick="undoAction()" title="返回上一步">↶</button>
-        <button class="btn-history-icon" onclick="redoAction()" title="重做下一步">↷</button>
-        <button class="btn-trash-icon" id="trashBtn" onclick="clearSelectedZone()" title="清除選中照片" disabled>
+        <button type="button" class="btn-history-icon" id="undoBtn" onclick="undoAction()" title="返回上一步">↶</button>
+        <button type="button" class="btn-history-icon" id="redoBtn" onclick="redoAction()" title="重做下一步">↷</button>
+        <button type="button" class="btn-trash-icon" id="trashBtn" onclick="clearSelectedZone()" title="清除選中照片" disabled>
           <svg viewBox="0 0 24 24">
             <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
           </svg>
@@ -259,47 +400,31 @@
 
     <!-- 畫面 1 -->
     <div class="step-panel active" id="panelStep1">
-      <div class="step-sub-desc">
-        ❗點擊格子上傳照片❗<br>
-        🖼️ 幫圖片調整到自己想要的大小 & 位置<br>
-        ✨ 放大縮小 ~ 請拉圖片的四個角
+      <div class="upload-center-wrap">
+        <label class="upload-native-btn" for="globalFileInput">
+          <span>📷 上傳圖片</span>
+          <input type="file" id="globalFileInput" accept="image/*" multiple>
+        </label>
       </div>
+
       <div class="canvas-wrapper" id="canvasWrapper">
         <canvas id="diyCanvas"></canvas>
       </div>
+
       <div class="controls">
-        <button class="btn btn-checkout" onclick="goToStep2()">下一步：預覽與確認 ➔</button>
+        <button type="button" class="btn btn-checkout" onclick="openConfirmUploadModal()">確認上傳 ➔</button>
       </div>
     </div>
 
-    <!-- 畫面 2：預覽與一鍵上傳 Make -->
-    <div class="step-panel" id="panelStep2">
-      <div class="step-sub-desc">
-        ✨ 請確認您的排版，點擊下方按鈕即可自動上傳至雲端！
-      </div>
-
-      <div class="direct-preview-container">
-        <img id="directPreviewImg" src="" alt="排版預覽圖">
-      </div>
-
-      <div class="controls" style="margin-bottom: 15px;">
-        <button class="btn btn-form" id="uploadBtn" onclick="uploadToMake()" style="font-size: 17px; padding: 16px;">🚀 確認無誤，一鍵上傳至雲端</button>
-      </div>
-
-      <div class="controls">
-        <button class="btn btn-secondary" onclick="switchStep(1)">⬅ 返回修改圖片</button>
-      </div>
-    </div>
-
-    <!-- 畫面 3：完成頁面 -->
+    <!-- 畫面 3 -->
     <div class="step-panel" id="panelStep3">
       <div class="controls" style="margin-bottom: 20px; flex-direction: column; align-items: center;">
-        <div class="step-sub-desc" style="margin-bottom: 15px; background: #e6f7ff; border-color: #91d5ff; color: #0050b3;">
+        <div class="modal-info-text" style="background: #e6f7ff; border-color: #91d5ff; color: #0050b3; width: 100%;">
           🎉 圖片已成功上傳至 The創 雲端！您可以將畫面出示給店員確認。
         </div>
       </div>
       <div class="controls">
-        <button class="btn btn-secondary" onclick="location.reload()">🔄 重新製作新排版</button>
+        <button type="button" class="btn btn-secondary" onclick="location.reload()">🔄 重新製作新排版</button>
       </div>
     </div>
 
@@ -311,7 +436,58 @@
     </div>
   </div>
 
-  <input type="file" id="globalFileInput" accept="image/*" style="display: none;">
+  <!-- 放大照片編輯視窗 -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="editModalTitle">調整照片位置與大小</h3>
+        <button type="button" class="modal-close-btn" onclick="closeEditModal()" title="取消">✕</button>
+      </div>
+
+      <div class="editor-hint">
+        💻 <strong>電腦版</strong>：拖曳圖片移動；拉<strong>四個角</strong>縮放、拉<strong>上方圓點</strong>旋轉。<br>
+        📱 <strong>手機版</strong>：單指拖曳移動；<strong>雙指</strong>捏合縮放、轉動旋轉。
+      </div>
+
+      <div class="editor-stage-wrap">
+        <canvas id="modalEditCanvas"></canvas>
+      </div>
+
+      <div class="quick-actions">
+        <button type="button" class="btn-mini" onclick="fitImageToKeycap('cover')">填滿鍵帽格</button>
+        <button type="button" class="btn-mini" onclick="fitImageToKeycap('contain')">完整顯示在格內</button>
+        <button type="button" class="btn-mini" onclick="centerDraftImage()">位置置中</button>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn btn-secondary" onclick="closeEditModal()">取消</button>
+        <button type="button" class="btn btn-checkout" onclick="confirmModalEdit()">✓ 確認</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 確認上傳視窗 -->
+  <div class="modal-backdrop" id="confirmUploadModal">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title">確認上傳排版</h3>
+        <button type="button" class="modal-close-btn" onclick="closeConfirmUploadModal()" title="關閉">✕</button>
+      </div>
+
+      <div class="modal-info-text">
+        請再次確認您的鍵帽排版是否正確，按下「確定上傳」後將送出至雲端。
+      </div>
+
+      <div class="confirm-preview-box">
+        <img id="confirmModalImg" src="" alt="確認上傳預覽">
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn btn-secondary" id="cancelUploadModalBtn" onclick="closeConfirmUploadModal()">返回調整</button>
+        <button type="button" class="btn btn-form" id="confirmModalUploadBtn" onclick="executeUploadToMake()">🚀 確定上傳</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const MAKE_WEBHOOK_URL = 'https://hook.eu1.make.com/rhhgnq69969hs6td8gu8jmn4nywe77b1';
@@ -324,49 +500,84 @@
     const DESIGN_HEIGHT = DESIGN_HEIGHT_MM * mmToPx; 
 
     const canvas = document.getElementById('diyCanvas');
-    const wrapper = document.getElementById('canvasWrapper');
     const ctx = canvas.getContext('2d');
     const globalFileInput = document.getElementById('globalFileInput');
     const trashBtn = document.getElementById('trashBtn');
+
+    const editModal = document.getElementById('editModal');
+    const modalEditCanvas = document.getElementById('modalEditCanvas');
+    const modalCtx = modalEditCanvas.getContext('2d');
+
+    const confirmUploadModal = document.getElementById('confirmUploadModal');
 
     let selectedZoneIndex = -1;
     let baseZones = [];
     let currentBlobForUpload = null;
 
+    let pendingUploadQueue = [];
+    let editingZoneIndex = -1;
+    let draftImg = null;
+    let draftSrcUrl = '';
+    let draftData = { offsetX: 0, offsetY: 0, scale: 1, angle: 0 };
+
+    // 編輯視窗邏輯座標系（600x600，中央鍵帽格 340x340）
+    const MODAL_SIZE = 600;
+    const KEYCAP_VIEW_SIZE = 340;
+
+    // 互動模式：'move' | 'scale' | 'rotate' | 'pinch' | null
+    let modalMode = null;
+    let pointerLastX = 0;
+    let pointerLastY = 0;
+    let pinchStartDist = 0;
+    let pinchStartAngle = 0;
+    let pinchStartScale = 1;
+    let pinchStartDeg = 0;
+    let scaleStartDist = 1;
+    let scaleStartVal = 1;
+
     function switchStep(stepNum) {
       document.getElementById('panelStep1').classList.remove('active');
-      document.getElementById('panelStep2').classList.remove('active');
       document.getElementById('panelStep3').classList.remove('active');
 
       if (stepNum === 1) {
         document.getElementById('panelStep1').classList.add('active');
-      } else if (stepNum === 2) {
-        document.getElementById('panelStep2').classList.add('active');
       } else if (stepNum === 3) {
         document.getElementById('panelStep3').classList.add('active');
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function goToStep2() {
+    function openConfirmUploadModal() {
       const uploadedCount = baseZones.filter(z => z.img !== null).length;
       if (uploadedCount === 0) {
-        alert('請至少上傳一張照片再前往下一步喔！');
+        alert('請先按下「上傳圖片」放入照片喔！');
         return;
       }
-      generateDirectPreview();
-      switchStep(2);
+      generateDirectPreview(function(dataUrl) {
+        document.getElementById('confirmModalImg').src = dataUrl;
+        confirmUploadModal.classList.add('open');
+      });
     }
 
-    async function uploadToMake() {
+    function closeConfirmUploadModal() {
+      confirmUploadModal.classList.remove('open');
+    }
+
+    async function executeUploadToMake() {
       if (!currentBlobForUpload) {
-        alert('找不到圖片資料，請返回重新整理。');
+        generateDirectPreview();
+        await new Promise(r => setTimeout(r, 120));
+      }
+      if (!currentBlobForUpload) {
+        alert('找不到圖片資料，請重新整理。');
         return;
       }
 
-      const btn = document.getElementById('uploadBtn');
-      btn.disabled = true;
-      btn.innerText = '⏳ 正在上傳至雲端，請稍候...';
+      const confirmBtn = document.getElementById('confirmModalUploadBtn');
+      const cancelBtn = document.getElementById('cancelUploadModalBtn');
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+      confirmBtn.innerText = '⏳ 上傳中...';
 
       const formData = new FormData();
       formData.append('image', currentBlobForUpload, 'keycap_layout.png');
@@ -378,6 +589,7 @@
         });
 
         if (response.ok) {
+          closeConfirmUploadModal();
           switchStep(3);
         } else {
           throw new Error('伺服器回應異常');
@@ -385,15 +597,16 @@
       } catch (error) {
         console.error(error);
         alert('❗ 上傳失敗，請檢查網路連線或稍後再試一次！');
-        btn.disabled = false;
-        btn.innerText = '🚀 確認無誤，一鍵上傳至雲端';
+      } finally {
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+        confirmBtn.innerText = '🚀 確定上傳';
       }
     }
 
     (function initZones() {
       const cols = 5;
       const rows = 5;
-      // 原本 12.5mm，上下左右各 +1.5mm -> 14mm
       const keycapSize = 14 * mmToPx; 
       const totalGridW = cols * keycapSize; 
       const totalGridH = rows * keycapSize; 
@@ -414,7 +627,6 @@
             h: keycapSize,
             type: 'keycap',
             labelMain: `第 ${r+1} 排 ${c+1}`,
-            labelSub: '上傳',
             img: null,
             bgColor: '#FFFFFF',
             imgData: null,
@@ -441,6 +653,7 @@
       undoStack.push(getCurrentStateSnapshot());
       if (undoStack.length > MAX_HISTORY) undoStack.shift();
       redoStack = []; 
+      updateHistoryButtons();
     }
 
     function restoreState(state) {
@@ -462,7 +675,13 @@
           baseZones[i].currentBlobUrl = null;
         }
       });
+      updateHistoryButtons();
       render();
+    }
+
+    function updateHistoryButtons() {
+      document.getElementById('undoBtn').disabled = undoStack.length === 0;
+      document.getElementById('redoBtn').disabled = redoStack.length === 0;
     }
 
     function undoAction() {
@@ -478,6 +697,7 @@
     }
 
     window.addEventListener('keydown', (e) => {
+      if (editModal.classList.contains('open') || confirmUploadModal.classList.contains('open')) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         if (e.shiftKey) redoAction(); else undoAction();
         e.preventDefault();
@@ -492,18 +712,19 @@
       canvas.width = DESIGN_WIDTH * dpr;
       canvas.height = DESIGN_HEIGHT * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      modalEditCanvas.width = MODAL_SIZE * dpr;
+      modalEditCanvas.height = MODAL_SIZE * dpr;
+      modalCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      updateHistoryButtons();
       render();
     }
 
     window.addEventListener('resize', initCanvasSize);
 
-    function updateTrashButtonUI() {
-      if (selectedZoneIndex !== -1) {
-        const z = baseZones[selectedZoneIndex];
-        trashBtn.disabled = !z.img;
-      } else {
-        trashBtn.disabled = true;
-      }
+    function updateTrashButtonState() {
+      trashBtn.disabled = !(selectedZoneIndex !== -1 && baseZones[selectedZoneIndex].img);
     }
 
     function render() {
@@ -539,106 +760,27 @@
           ctx.drawImage(z.img, -z.img.width/2, -z.img.height/2);
           ctx.restore();
         } else {
-          ctx.fillStyle = '#7C6A58';
+          ctx.fillStyle = '#9b8774';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.font = 'bold 13px sans-serif';
-          ctx.fillText('上傳', z.x + z.w/2, z.top + z.h/2);
+          ctx.fillText(`${idx + 1}`, z.x + z.w/2, z.top + z.h/2);
         }
         ctx.restore();
 
+        const isSelected = (idx === selectedZoneIndex && z.img);
         ctx.save();
-        ctx.strokeStyle = '#D4C3B3';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = isSelected ? '#e67e22' : '#D4C3B3';
+        ctx.lineWidth = isSelected ? 3 : 1.2;
         ctx.beginPath();
         ctx.rect(z.x, z.top, z.w, z.h);
         ctx.stroke();
         ctx.restore();
       });
 
-      if (selectedZoneIndex !== -1) {
-        const z = baseZones[selectedZoneIndex];
-        if (z.img && z.imgData) {
-          drawTransformControls(z);
-        } else {
-          ctx.strokeStyle = '#1890ff';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.rect(z.x, z.top, z.w, z.h);
-          ctx.stroke();
-        }
-      }
-      updateTrashButtonUI();
+      updateTrashButtonState();
       ctx.restore();
     }
-
-    function drawTransformControls(z) {
-      const targetImg = z.img;
-      const targetData = z.imgData;
-      if (!targetData) return;
-
-      const centerX = z.x + z.w/2 + targetData.offsetX;
-      const centerY = z.top + z.h/2 + targetData.offsetY;
-
-      const w = targetImg.width * targetData.scale;
-      const h = targetImg.height * targetData.scale;
-
-      ctx.save();
-      ctx.translate(centerX, centerY);
-      ctx.rotate(targetData.angle * Math.PI / 180);
-
-      ctx.strokeStyle = '#1890ff';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(-w/2, -h/2, w, h);
-
-      ctx.beginPath();
-      ctx.moveTo(0, -h/2);
-      ctx.lineTo(0, -h/2 - 30);
-      ctx.strokeStyle = '#1890ff';
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(0, -h/2 - 30, 8, 0, Math.PI * 2);
-      ctx.fillStyle = '#1890ff';
-      ctx.fill();
-
-      const handles = [{ x: -w/2, y: -h/2 }, { x: w/2, y: -h/2 }, { x: -w/2, y: h/2 }, { x: w/2, y: h/2 }];
-      handles.forEach(hCoord => {
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#1890ff';
-        ctx.lineWidth = 2;
-        ctx.fillRect(hCoord.x - 6, hCoord.y - 6, 12, 12);
-        ctx.strokeRect(hCoord.x - 6, hCoord.y - 6, 12, 12);
-      });
-      ctx.restore();
-    }
-
-    function getTransformedHandleCoords(z) {
-      const targetImg = z.img;
-      const targetData = z.imgData;
-
-      const centerX = z.x + z.w/2 + targetData.offsetX;
-      const centerY = z.top + z.h/2 + targetData.offsetY;
-
-      const w = targetImg.width * targetData.scale;
-      const h = targetImg.height * targetData.scale;
-      const rad = targetData.angle * Math.PI / 180;
-
-      const localHandles = [{ x: -w/2, y: -h/2 }, { x: w/2, y: -h/2 }, { x: -w/2, y: h/2 }, { x: w/2, y: h/2 }];
-      const globalHandles = localHandles.map(lh => ({
-        x: centerX + lh.x * Math.cos(rad) - lh.y * Math.sin(rad),
-        y: centerY + lh.x * Math.sin(rad) + lh.y * Math.cos(rad)
-      }));
-      const rotHandle = {
-        x: centerX - (-h/2 - 30) * Math.sin(rad),
-        y: centerY + (-h/2 - 30) * Math.cos(rad)
-      };
-      return { globalHandles, rotHandle };
-    }
-
-    let activeMode = null;
-    let startX = 0, startY = 0;
-    let initialDist = 0, initialScale = 1;
 
     function getCanvasPos(e) {
       const rect = canvas.getBoundingClientRect();
@@ -659,157 +801,424 @@
       return -1;
     }
 
-    canvas.addEventListener('mousedown', handleCanvasInteraction);
-    canvas.addEventListener('touchstart', handleCanvasInteraction, { passive: false });
-
-    function handleCanvasInteraction(e) {
-      if (e.touches && e.touches.length >= 2) {
-        selectedZoneIndex = -1;
-        activeMode = null;
+    canvas.addEventListener('click', function(e) {
+      const { x, y } = getCanvasPos(e);
+      const hitIndex = getHitZone(x, y);
+      if (hitIndex !== -1 && baseZones[hitIndex].img) {
+        selectedZoneIndex = hitIndex;
         render();
+        const z = baseZones[hitIndex];
+        pendingUploadQueue = [];
+        openEditModal(hitIndex, z.img, z.imgSrcBlob || z.img.src, {
+          offsetX: z.imgData.offsetX || 0,
+          offsetY: z.imgData.offsetY || 0,
+          scale: z.imgData.scale || 1,
+          angle: z.imgData.angle || 0
+        });
+      } else {
+        selectedZoneIndex = -1;
+        render();
+      }
+    });
+
+    globalFileInput.addEventListener('change', function(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      pendingUploadQueue = files;
+      processNextQueuedFile();
+      e.target.value = '';
+    });
+
+    function findNextSlotForQueue() {
+      const usedIndices = new Set();
+      if (editingZoneIndex !== -1) usedIndices.add(editingZoneIndex);
+
+      for (let i = 0; i < baseZones.length; i++) {
+        if (!baseZones[i].img && !usedIndices.has(i)) {
+          return i;
+        }
+      }
+      return 0;
+    }
+
+    function loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = function() {
+          resolve({ img, srcUrl: objectUrl });
+        };
+        img.onerror = function() {
+          URL.revokeObjectURL(objectUrl);
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            const fallbackImg = new Image();
+            fallbackImg.onload = function() {
+              resolve({ img: fallbackImg, srcUrl: evt.target.result });
+            };
+            fallbackImg.onerror = function() {
+              reject(new Error('無法讀取圖片'));
+            };
+            fallbackImg.src = evt.target.result;
+          };
+          reader.onerror = function() {
+            reject(new Error('無法讀取檔案'));
+          };
+          reader.readAsDataURL(file);
+        };
+        img.src = objectUrl;
+      });
+    }
+
+    async function processNextQueuedFile() {
+      if (pendingUploadQueue.length === 0) return;
+      const file = pendingUploadQueue.shift();
+      const targetIdx = findNextSlotForQueue();
+
+      editingZoneIndex = targetIdx;
+      draftImg = null;
+      document.getElementById('editModalTitle').textContent = `載入第 ${targetIdx + 1} 格照片中...`;
+      editModal.classList.add('open');
+
+      try {
+        const { img, srcUrl } = await loadImageFromFile(file);
+        const z = baseZones[targetIdx];
+        // 等比例填滿鍵帽格（取寬高縮放比最大值，維持原圖長寬比）
+        const coverScale = Math.max(z.w / img.width, z.h / img.height);
+
+        openEditModal(targetIdx, img, srcUrl, {
+          offsetX: 0,
+          offsetY: 0,
+          scale: coverScale,
+          angle: 0
+        });
+      } catch (err) {
+        closeEditModal();
+        alert('這張圖片格式暫時無法開啟，請換一張照片試試！');
+        processNextQueuedFile();
+      }
+    }
+
+    function openEditModal(zoneIdx, img, srcUrl, initialData) {
+      editingZoneIndex = zoneIdx;
+      draftImg = img;
+      draftSrcUrl = srcUrl;
+      draftData = { ...initialData };
+
+      const remaining = pendingUploadQueue.length;
+      document.getElementById('editModalTitle').textContent =
+        `調整第 ${zoneIdx + 1} 格照片${remaining > 0 ? `（還有 ${remaining} 張）` : ''}`;
+
+      editModal.classList.add('open');
+
+      requestAnimationFrame(() => {
+        const dpr = window.devicePixelRatio || 1;
+        modalEditCanvas.width = MODAL_SIZE * dpr;
+        modalEditCanvas.height = MODAL_SIZE * dpr;
+        modalCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderModalEditor();
+      });
+    }
+
+    function closeEditModal() {
+      editModal.classList.remove('open');
+      modalMode = null;
+      draftImg = null;
+      draftSrcUrl = '';
+      editingZoneIndex = -1;
+      if (pendingUploadQueue.length > 0) {
+        processNextQueuedFile();
+      }
+    }
+
+    function fitImageToKeycap(mode) {
+      if (!draftImg || editingZoneIndex === -1) return;
+      const z = baseZones[editingZoneIndex];
+      const sx = z.w / draftImg.width;
+      const sy = z.h / draftImg.height;
+      draftData.scale = mode === 'cover' ? Math.max(sx, sy) : Math.min(sx, sy);
+      draftData.offsetX = 0;
+      draftData.offsetY = 0;
+      renderModalEditor();
+    }
+
+    function centerDraftImage() {
+      draftData.offsetX = 0;
+      draftData.offsetY = 0;
+      renderModalEditor();
+    }
+
+    // 取得編輯視窗內圖片中心與四角/旋轉控制點座標（單位：MODAL_SIZE 600px 邏輯座標）
+    function getDraftGeometry() {
+      const z = baseZones[editingZoneIndex];
+      const viewScale = KEYCAP_VIEW_SIZE / z.w;
+      const boxLeft = (MODAL_SIZE - KEYCAP_VIEW_SIZE) / 2;
+      const boxTop = (MODAL_SIZE - KEYCAP_VIEW_SIZE) / 2;
+
+      const centerX = boxLeft + KEYCAP_VIEW_SIZE / 2 + (draftData.offsetX || 0) * viewScale;
+      const centerY = boxTop + KEYCAP_VIEW_SIZE / 2 + (draftData.offsetY || 0) * viewScale;
+
+      const imgW = draftImg.width * (draftData.scale || 1) * viewScale;
+      const imgH = draftImg.height * (draftData.scale || 1) * viewScale;
+      const rad = ((draftData.angle || 0) * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+
+      const toGlobal = (lx, ly) => ({
+        x: centerX + lx * cos - ly * sin,
+        y: centerY + lx * sin + ly * cos
+      });
+
+      const corners = [
+        toGlobal(-imgW / 2, -imgH / 2), // 左上
+        toGlobal(imgW / 2, -imgH / 2),  // 右上
+        toGlobal(-imgW / 2, imgH / 2),  // 左下
+        toGlobal(imgW / 2, imgH / 2)    // 右下
+      ];
+
+      const rotDist = 34;
+      const rotHandle = toGlobal(0, -imgH / 2 - rotDist);
+      const topMid = toGlobal(0, -imgH / 2);
+
+      return { viewScale, boxLeft, boxTop, centerX, centerY, imgW, imgH, corners, rotHandle, topMid };
+    }
+
+    function renderModalEditor() {
+      if (!draftImg || editingZoneIndex === -1) return;
+      const z = baseZones[editingZoneIndex];
+      const { viewScale, boxLeft, boxTop, centerX, centerY, imgW, imgH, corners, rotHandle, topMid } = getDraftGeometry();
+
+      modalCtx.save();
+      modalCtx.clearRect(0, 0, MODAL_SIZE, MODAL_SIZE);
+
+      // 背景底色
+      modalCtx.fillStyle = z.bgColor || '#FFFFFF';
+      modalCtx.fillRect(0, 0, MODAL_SIZE, MODAL_SIZE);
+
+      // 繪製原圖（嚴格維持 draftImg.width : draftImg.height 比例）
+      modalCtx.save();
+      modalCtx.imageSmoothingEnabled = true;
+      modalCtx.imageSmoothingQuality = 'high';
+      modalCtx.translate(centerX, centerY);
+      modalCtx.rotate(((draftData.angle || 0) * Math.PI) / 180);
+      modalCtx.scale((draftData.scale || 1) * viewScale, (draftData.scale || 1) * viewScale);
+      modalCtx.drawImage(draftImg, -draftImg.width / 2, -draftImg.height / 2);
+      modalCtx.restore();
+
+      // 鍵帽格外部半透明遮罩
+      modalCtx.fillStyle = 'rgba(30, 22, 16, 0.42)';
+      modalCtx.beginPath();
+      modalCtx.rect(0, 0, MODAL_SIZE, MODAL_SIZE);
+      modalCtx.rect(boxLeft, boxTop, KEYCAP_VIEW_SIZE, KEYCAP_VIEW_SIZE);
+      modalCtx.fill('evenodd');
+
+      // 鍵帽格裁切框
+      modalCtx.strokeStyle = '#ff9800';
+      modalCtx.lineWidth = 3.5;
+      modalCtx.strokeRect(boxLeft, boxTop, KEYCAP_VIEW_SIZE, KEYCAP_VIEW_SIZE);
+
+      // 電腦版四角編輯框與旋轉把手
+      modalCtx.save();
+      modalCtx.translate(centerX, centerY);
+      modalCtx.rotate(((draftData.angle || 0) * Math.PI) / 180);
+      modalCtx.strokeStyle = '#1890ff';
+      modalCtx.lineWidth = 2.5;
+      modalCtx.setLineDash([6, 4]);
+      modalCtx.strokeRect(-imgW / 2, -imgH / 2, imgW, imgH);
+      modalCtx.restore();
+
+      // 旋轉連線與圓點
+      modalCtx.beginPath();
+      modalCtx.moveTo(topMid.x, topMid.y);
+      modalCtx.lineTo(rotHandle.x, rotHandle.y);
+      modalCtx.strokeStyle = '#1890ff';
+      modalCtx.lineWidth = 2.5;
+      modalCtx.stroke();
+
+      modalCtx.beginPath();
+      modalCtx.arc(rotHandle.x, rotHandle.y, 11, 0, Math.PI * 2);
+      modalCtx.fillStyle = '#1890ff';
+      modalCtx.fill();
+      modalCtx.lineWidth = 2.5;
+      modalCtx.strokeStyle = '#ffffff';
+      modalCtx.stroke();
+
+      // 四個角縮放控制點
+      corners.forEach(pt => {
+        modalCtx.beginPath();
+        modalCtx.rect(pt.x - 10, pt.y - 10, 20, 20);
+        modalCtx.fillStyle = '#ffffff';
+        modalCtx.fill();
+        modalCtx.lineWidth = 3;
+        modalCtx.strokeStyle = '#1890ff';
+        modalCtx.stroke();
+      });
+
+      modalCtx.restore();
+    }
+
+    function getModalPoint(clientX, clientY) {
+      const rect = modalEditCanvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * MODAL_SIZE,
+        y: ((clientY - rect.top) / rect.height) * MODAL_SIZE
+      };
+    }
+
+    function getTouchMetrics(touches) {
+      const p1 = getModalPoint(touches[0].clientX, touches[0].clientY);
+      const p2 = getModalPoint(touches[1].clientX, touches[1].clientY);
+      const dist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      const angleDeg = (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
+      return { dist, angleDeg };
+    }
+
+    function snapAngleIfNear(angleDeg) {
+      const targets = [0, 90, 180, 270, -90, -180, -270];
+      const norm = ((angleDeg % 360) + 360) % 360;
+      for (const t of targets) {
+        const normT = ((t % 360) + 360) % 360;
+        const diff = Math.abs(norm - normT);
+        if (diff <= 4 || diff >= 356) return t;
+      }
+      return angleDeg;
+    }
+
+    // 滑鼠互動（電腦版：四角縮放、上方旋轉、拖曳移動）
+    modalEditCanvas.addEventListener('mousedown', (e) => {
+      if (!draftImg || editingZoneIndex === -1) return;
+      const pt = getModalPoint(e.clientX, e.clientY);
+      const { centerX, centerY, corners, rotHandle } = getDraftGeometry();
+
+      if (Math.hypot(pt.x - rotHandle.x, pt.y - rotHandle.y) <= 22) {
+        modalMode = 'rotate';
+        pointerLastX = pt.x;
+        pointerLastY = pt.y;
         return;
       }
 
-      const { x, y } = getCanvasPos(e);
-      const hitThreshold = 35;
-
-      if (selectedZoneIndex !== -1) {
-        const z = baseZones[selectedZoneIndex];
-        if (z.img && z.imgData) {
-          const { globalHandles, rotHandle } = getTransformedHandleCoords(z);
-
-          if (Math.hypot(x - rotHandle.x, y - rotHandle.y) <= hitThreshold) {
-            saveState();
-            activeMode = 'rotate'; startX = x; startY = y;
-            if (e.cancelable) e.preventDefault();
-            return;
-          }
-
-          for (let handle of globalHandles) {
-            if (Math.hypot(x - handle.x, y - handle.y) <= hitThreshold) {
-              saveState();
-              activeMode = 'scale'; 
-              initialScale = z.imgData.scale;
-              
-              const centerX = z.x + z.w/2 + z.imgData.offsetX;
-              const centerY = z.top + z.h/2 + z.imgData.offsetY;
-              initialDist = Math.max(5, Math.hypot(x - centerX, y - centerY));
-              if (e.cancelable) e.preventDefault();
-              return;
-            }
-          }
+      for (const c of corners) {
+        if (Math.hypot(pt.x - c.x, pt.y - c.y) <= 22) {
+          modalMode = 'scale';
+          scaleStartDist = Math.max(15, Math.hypot(pt.x - centerX, pt.y - centerY));
+          scaleStartVal = draftData.scale;
+          return;
         }
       }
 
-      const hitIndex = getHitZone(x, y);
-      if (hitIndex !== -1) {
-        selectedZoneIndex = hitIndex;
-        const clickedZone = baseZones[hitIndex];
-
-        if (!clickedZone.img) {
-          globalFileInput.value = '';
-          globalFileInput.click();
-        } else {
-          saveState();
-          activeMode = 'move'; startX = x; startY = y;
-          if (e.cancelable) e.preventDefault();
-        }
-      } else {
-        selectedZoneIndex = -1;
-        activeMode = null;
-      }
-      render();
-    }
-
-    globalFileInput.addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file || selectedZoneIndex === -1) return;
-
-      const blobUrl = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = function() {
-        saveState();
-        const z = baseZones[selectedZoneIndex];
-        z.img = img;
-        z.imgSrcBlob = blobUrl;
-        z.currentBlobUrl = blobUrl;
-
-        const scaleX = z.w / img.width;
-        const scaleY = z.h / img.height;
-        const initialScaleVal = Math.max(scaleX, scaleY) * 1.1;
-
-        z.imgData = {
-          offsetX: 0,
-          offsetY: 0,
-          scale: initialScaleVal,
-          angle: 0
-        };
-        render();
-      };
-      img.src = blobUrl;
+      modalMode = 'move';
+      pointerLastX = pt.x;
+      pointerLastY = pt.y;
     });
 
-    window.addEventListener('mousemove', handlePointerMove);
-    window.addEventListener('touchmove', handlePointerMove, { passive: false });
+    window.addEventListener('mousemove', (e) => {
+      if (!modalMode || !draftImg || editingZoneIndex === -1) return;
+      const pt = getModalPoint(e.clientX, e.clientY);
+      const { viewScale, centerX, centerY } = getDraftGeometry();
 
-    function handlePointerMove(e) {
-      if (e.touches && e.touches.length >= 2) return;
-      if (!activeMode || selectedZoneIndex === -1) return;
-      
-      if (e.cancelable) e.preventDefault();
-
-      const { x, y } = getCanvasPos(e);
-      const z = baseZones[selectedZoneIndex];
-      const dx = x - startX;
-      const dy = y - startY;
-
-      if (activeMode === 'move') {
-        z.imgData.offsetX += dx;
-        z.imgData.offsetY += dy;
-      } else if (activeMode === 'scale') {
-        const centerX = z.x + z.w/2 + z.imgData.offsetX;
-        const centerY = z.top + z.h/2 + z.imgData.offsetY;
-        const currentDist = Math.hypot(x - centerX, y - centerY);
-        if (initialDist > 0) {
-          const ratio = currentDist / initialDist;
-          z.imgData.scale = Math.max(0.01, initialScale * ratio);
-        }
-      } else if (activeMode === 'rotate') {
-        const centerX = z.x + z.w/2 + z.imgData.offsetX;
-        const centerY = z.top + z.h/2 + z.imgData.offsetY;
-        const rad = Math.atan2(y - centerY, x - centerX);
-        let rawAngle = rad * (180 / Math.PI) + 90;
-
-        const snapTargets = [0, 90, 180, 270, 360, -90, -180, -270];
-        const snapThreshold = 5;
-        let normalizedAngle = ((rawAngle % 360) + 360) % 360;
-        
-        let snapped = false;
-        for (let target of snapTargets) {
-          let normTarget = ((target % 360) + 360) % 360;
-          let diff = Math.abs(normalizedAngle - normTarget);
-          if (diff <= snapThreshold || diff >= 360 - snapThreshold) {
-            z.imgData.angle = target;
-            snapped = true;
-            break;
-          }
-        }
-
-        if (!snapped) {
-          z.imgData.angle = rawAngle;
-        }
+      if (modalMode === 'move') {
+        draftData.offsetX += (pt.x - pointerLastX) / viewScale;
+        draftData.offsetY += (pt.y - pointerLastY) / viewScale;
+        pointerLastX = pt.x;
+        pointerLastY = pt.y;
+      } else if (modalMode === 'scale') {
+        const curDist = Math.max(15, Math.hypot(pt.x - centerX, pt.y - centerY));
+        draftData.scale = Math.max(0.05, scaleStartVal * (curDist / scaleStartDist));
+      } else if (modalMode === 'rotate') {
+        const rad = Math.atan2(pt.y - centerY, pt.x - centerX);
+        const rawDeg = (rad * 180) / Math.PI + 90;
+        draftData.angle = snapAngleIfNear(rawDeg);
       }
 
-      startX = x;
-      startY = y;
+      renderModalEditor();
+    });
+
+    window.addEventListener('mouseup', () => {
+      modalMode = null;
+    });
+
+    // 手指觸控互動（手機版：單指拖曳、雙指縮放與旋轉）
+    modalEditCanvas.addEventListener('touchstart', (e) => {
+      if (!draftImg || editingZoneIndex === -1) return;
+      if (e.cancelable) e.preventDefault();
+
+      if (e.touches.length >= 2) {
+        modalMode = 'pinch';
+        const { dist, angleDeg } = getTouchMetrics(e.touches);
+        pinchStartDist = dist;
+        pinchStartAngle = angleDeg;
+        pinchStartScale = draftData.scale;
+        pinchStartDeg = draftData.angle || 0;
+        return;
+      }
+
+      const pt = getModalPoint(e.touches[0].clientX, e.touches[0].clientY);
+      modalMode = 'move';
+      pointerLastX = pt.x;
+      pointerLastY = pt.y;
+    }, { passive: false });
+
+    modalEditCanvas.addEventListener('touchmove', (e) => {
+      if (!modalMode || !draftImg || editingZoneIndex === -1) return;
+      if (e.cancelable) e.preventDefault();
+
+      if (e.touches.length >= 2) {
+        if (modalMode !== 'pinch') {
+          modalMode = 'pinch';
+          const initM = getTouchMetrics(e.touches);
+          pinchStartDist = initM.dist;
+          pinchStartAngle = initM.angleDeg;
+          pinchStartScale = draftData.scale;
+          pinchStartDeg = draftData.angle || 0;
+        }
+        const { dist, angleDeg } = getTouchMetrics(e.touches);
+        draftData.scale = Math.max(0.05, pinchStartScale * (dist / pinchStartDist));
+        draftData.angle = snapAngleIfNear(pinchStartDeg + (angleDeg - pinchStartAngle));
+        renderModalEditor();
+        return;
+      }
+
+      if (modalMode === 'move') {
+        const pt = getModalPoint(e.touches[0].clientX, e.touches[0].clientY);
+        const { viewScale } = getDraftGeometry();
+        draftData.offsetX += (pt.x - pointerLastX) / viewScale;
+        draftData.offsetY += (pt.y - pointerLastY) / viewScale;
+        pointerLastX = pt.x;
+        pointerLastY = pt.y;
+        renderModalEditor();
+      }
+    }, { passive: false });
+
+    modalEditCanvas.addEventListener('touchend', (e) => {
+      if (e.touches.length === 0) {
+        modalMode = null;
+      } else if (e.touches.length === 1) {
+        const pt = getModalPoint(e.touches[0].clientX, e.touches[0].clientY);
+        modalMode = 'move';
+        pointerLastX = pt.x;
+        pointerLastY = pt.y;
+      }
+    });
+
+    function confirmModalEdit() {
+      if (editingZoneIndex === -1 || !draftImg) return;
+      saveState();
+
+      const z = baseZones[editingZoneIndex];
+      z.img = draftImg;
+      z.imgSrcBlob = draftSrcUrl || draftImg.src;
+      z.currentBlobUrl = draftSrcUrl || draftImg.src;
+      z.imgData = {
+        offsetX: draftData.offsetX || 0,
+        offsetY: draftData.offsetY || 0,
+        scale: draftData.scale || 1,
+        angle: draftData.angle || 0
+      };
+
+      selectedZoneIndex = editingZoneIndex;
+      closeEditModal();
       render();
-    }
-
-    window.addEventListener('mouseup', endPointerInteraction);
-    window.addEventListener('touchend', endPointerInteraction);
-
-    function endPointerInteraction() {
-      activeMode = null;
     }
 
     function clearSelectedZone() {
@@ -820,21 +1229,25 @@
         z.imgData = null;
         z.imgSrcBlob = null;
         z.currentBlobUrl = null;
+        selectedZoneIndex = -1;
         trashBtn.disabled = true;
         render();
       }
     }
 
-    function generateDirectPreview() {
+    function generateDirectPreview(callback) {
+      const prevSelected = selectedZoneIndex;
       selectedZoneIndex = -1;
       render();
+      selectedZoneIndex = prevSelected;
 
       const exportCanvas = document.createElement('canvas');
       exportCanvas.width = 2160;
       exportCanvas.height = 2160;
       const expCtx = exportCanvas.getContext('2d');
 
-      expCtx.clearRect(0, 0, 2160, 2160);
+      expCtx.fillStyle = '#FFFFFF';
+      expCtx.fillRect(0, 0, 2160, 2160);
 
       const scaleFactor = 2160 / DESIGN_WIDTH;
 
@@ -881,7 +1294,7 @@
       exportCanvas.toBlob(function(blob) {
         currentBlobForUpload = blob;
         const dataUrl = URL.createObjectURL(blob);
-        document.getElementById('directPreviewImg').src = dataUrl;
+        if (typeof callback === 'function') callback(dataUrl);
       }, 'image/png');
     }
 
