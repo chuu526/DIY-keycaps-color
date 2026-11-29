@@ -58,26 +58,28 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      padding: 9px 22px;
+      gap: 8px;
+      padding: 7px 18px;
       background: #FCE38A;
       color: #5C4312;
       border: 1px solid #E5C454;
-      border-radius: 10px;
+      border-radius: 9px;
       font-weight: bold;
       cursor: pointer;
       box-shadow: 0 3px 8px rgba(229, 196, 84, 0.28);
       overflow: hidden;
       transition: background 0.15s ease;
-      line-height: 1.3;
+      line-height: 1.25;
       text-align: center;
+      transform: scale(0.8);
+      transform-origin: center center;
       flex-shrink: 0;
     }
     .header-upload-btn:hover {
       background: #F7D86E;
     }
     .header-upload-btn .btn-photo-emoji {
-      font-size: 26px;
+      font-size: 24px;
       line-height: 1;
       flex-shrink: 0;
     }
@@ -405,7 +407,7 @@
     @media (max-width: 850px) {
       .canvas-wrapper { width: 100%; height: auto; aspect-ratio: 1 / 1; }
       .top-left-logo { width: 58px; }
-      .header-upload-btn { padding: 8px 16px; gap: 8px; }
+      .header-upload-btn { padding: 7px 15px; gap: 7px; transform: scale(0.8); }
       .header-upload-btn .btn-photo-emoji { font-size: 22px; }
       .header-upload-btn .line-top,
       .header-upload-btn .line-sub { font-size: 15px; letter-spacing: 0.14em; }
@@ -570,7 +572,9 @@
     let pointerLastX = 0;
     let pointerLastY = 0;
 
-    let pinchPrevDist = 24;
+    // 雙指縮放旋轉基準狀態
+    let pinchStartDist = 1;
+    let pinchStartScale = 1;
     let pinchPrevAngle = 0;
     let pinchPrevMidX = 0;
     let pinchPrevMidY = 0;
@@ -1142,7 +1146,7 @@
     function getTouchMetrics(touches) {
       const p1 = getModalPoint(touches[0].clientX, touches[0].clientY);
       const p2 = getModalPoint(touches[1].clientX, touches[1].clientY);
-      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      const dist = Math.max(8, Math.hypot(p2.x - p1.x, p2.y - p1.y));
       const angleDeg = (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
       const midX = (p1.x + p2.x) / 2;
       const midY = (p1.y + p2.y) / 2;
@@ -1213,7 +1217,7 @@
         pointerLastY = pt.y;
       } else if (modalMode === 'scale') {
         const curDist = Math.max(15, Math.hypot(pt.x - scaleAnchorX, pt.y - scaleAnchorY));
-        const ratio = Math.max(0.05 / scaleStartVal, curDist / scaleStartDist);
+        const ratio = Math.max(0.02 / scaleStartVal, curDist / scaleStartDist);
         draftData.scale = scaleStartVal * ratio;
 
         const newCenterX = scaleAnchorX + (scaleStartCenterX - scaleAnchorX) * ratio;
@@ -1236,7 +1240,8 @@
     function beginPinchGesture(touches) {
       modalMode = 'pinch';
       const { dist, angleDeg, midX, midY } = getTouchMetrics(touches);
-      pinchPrevDist = Math.max(24, dist);
+      pinchStartDist = Math.max(12, dist);
+      pinchStartScale = draftData.scale || 1;
       pinchPrevAngle = angleDeg;
       pinchPrevMidX = midX;
       pinchPrevMidY = midY;
@@ -1267,15 +1272,10 @@
           return;
         }
         const { dist, angleDeg, midX, midY } = getTouchMetrics(e.touches);
-        if (dist < 16) return;
-
         const { viewScale, boxLeft, boxTop, centerX, centerY } = getDraftGeometry();
 
-        let rawRatio = dist / Math.max(24, pinchPrevDist);
-        rawRatio = Math.max(0.85, Math.min(1.18, rawRatio));
-
-        const nextScale = Math.max(0.08, Math.min(15, (draftData.scale || 1) * rawRatio));
-        const appliedRatio = nextScale / (draftData.scale || 1);
+        const targetScale = Math.max(0.02, Math.min(20, pinchStartScale * (dist / pinchStartDist)));
+        const appliedRatio = targetScale / (draftData.scale || 1);
 
         let deltaAngle = angleDeg - pinchPrevAngle;
         if (deltaAngle > 180) deltaAngle -= 360;
@@ -1293,12 +1293,11 @@
         const newCenterX = pinchPrevMidX + moveMidX + rotX * appliedRatio;
         const newCenterY = pinchPrevMidY + moveMidY + rotY * appliedRatio;
 
-        draftData.scale = nextScale;
+        draftData.scale = targetScale;
         draftData.angle = snapAngleIfNear((draftData.angle || 0) + deltaAngle);
         draftData.offsetX = (newCenterX - (boxLeft + KEYCAP_VIEW_SIZE / 2)) / viewScale;
         draftData.offsetY = (newCenterY - (boxTop + KEYCAP_VIEW_SIZE / 2)) / viewScale;
 
-        pinchPrevDist = dist;
         pinchPrevAngle = angleDeg;
         pinchPrevMidX = midX;
         pinchPrevMidY = midY;
